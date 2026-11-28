@@ -358,13 +358,15 @@ export default function BrowseClinics({ t, home = false }: { t: Dict; home?: boo
   const [allChips, setAllChips] = useState<string | null>(null);
   const [searchFocused, setSearchFocused] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
-  const [locStatus, setLocStatus] = useState<"idle" | "locating" | "far" | "error">("idle");
+  const [locStatus, setLocStatus] = useState<"idle" | "locating" | "far" | "error" | "denied">("idle");
 
   // "Locate me": ask the browser for the user's position once, then pick
   // the nearest city in the data (within 50 miles) and select its metro
   // area. Nothing is stored — it just sets the location filter. Permission
-  // denied, timeout, or too far from every city all fall back to picking
-  // a city by hand.
+  // denied gets its own message (in-app browsers often block location
+  // entirely, and a denied permission is never re-prompted), while a
+  // timeout or an unavailable fix keeps the generic message; being too
+  // far from every city is the "far" message instead.
   const locateMe = () => {
     if (!("geolocation" in navigator)) {
       setLocStatus("error");
@@ -381,7 +383,7 @@ export default function BrowseClinics({ t, home = false }: { t: Dict; home?: boo
           setLocStatus("far");
         }
       },
-      () => setLocStatus("error"),
+      (err) => setLocStatus(err.code === 1 ? "denied" : "error"),
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
     );
   };
@@ -775,6 +777,9 @@ export default function BrowseClinics({ t, home = false }: { t: Dict; home?: boo
             {locStatus === "error" && (
               <p className="text-xs text-muted">{t.browseLocationError}</p>
             )}
+            {locStatus === "denied" && (
+              <p className="text-xs text-muted">{t.browseLocationDenied}</p>
+            )}
           </div>
           {/* Service pills scroll sideways instead of wrapping, so the
               bar + pills stay compact and results start sooner. */}
@@ -912,6 +917,9 @@ export default function BrowseClinics({ t, home = false }: { t: Dict; home?: boo
           )}
           {locStatus === "error" && (
             <p className="mt-1.5 text-xs text-muted">{t.browseLocationError}</p>
+          )}
+          {locStatus === "denied" && (
+            <p className="mt-1.5 text-xs text-muted">{t.browseLocationDenied}</p>
           )}
         </div>
 

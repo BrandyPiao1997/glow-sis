@@ -52,6 +52,8 @@ const en = {
   browseLocating: "Locating…",
   browseLocationFar: "No clinics near your current location yet",
   browseLocationError: "Couldn't get your location — please pick a city",
+  browseLocationDenied:
+    "Location access is off — allow location for this site in your browser settings, or pick a city",
   browseSelectCityFirst: "Select a city first",
   browseService: "Service",
   browseTreatment: "Treatment",
@@ -580,6 +582,7 @@ const zh: Dict = {
   browseLocating: "定位中…",
   browseLocationFar: "您当前位置附近暂无诊所",
   browseLocationError: "无法获取位置，请手动选择城市",
+  browseLocationDenied: "定位权限未开启 — 请在浏览器设置中允许本网站获取位置，或手动选择城市",
   browseSelectCityFirst: "请先选择城市",
   browseService: "服务",
   browseTreatment: "具体项目",
@@ -1061,6 +1064,8 @@ const ko: Dict = {
   browseLocating: "위치 확인 중…",
   browseLocationFar: "현재 위치 근처에 클리닉이 아직 없습니다",
   browseLocationError: "위치를 가져올 수 없습니다. 도시를 직접 선택해 주세요",
+  browseLocationDenied:
+    "위치 접근이 꺼져 있습니다 — 브라우저 설정에서 이 사이트의 위치 접근을 허용하거나 도시를 직접 선택해 주세요",
   browseSelectCityFirst: "도시를 먼저 선택하세요",
   browseService: "서비스",
   browseTreatment: "시술",

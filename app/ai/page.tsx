@@ -742,21 +742,26 @@ export default function AiPage() {
 
             {chatting && <p className="mt-6 text-xs leading-relaxed text-muted">{t.aiDisclaimer}</p>}
 
+            {/* Starter chips live in normal flow, not in the sticky
+                block below: inside it they pinned to the viewport
+                bottom and painted over the Recent Chats card (z-30)
+                whenever the landing was scrolled even slightly. */}
+            {!chatting && (
+              <div className="mt-8 flex flex-wrap gap-2">
+                {suggestions.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => void send(s)}
+                    className="rounded-full border border-line bg-white px-4 py-2 text-sm font-medium hover:border-brand"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
+
             <div className="sticky bottom-16 z-30 mt-auto pt-8 md:bottom-0">
-              {!chatting && (
-                <div className="mb-3 flex flex-wrap gap-2">
-                  {suggestions.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => void send(s)}
-                      className="rounded-full border border-line bg-white px-4 py-2 text-sm font-medium hover:border-brand"
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              )}
               <Composer
                 draft={draft}
                 setDraft={setDraft}
