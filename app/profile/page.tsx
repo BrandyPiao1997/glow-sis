@@ -49,6 +49,16 @@ export default function ProfilePage() {
     const sb = getSupabase();
     if (sb) await sb.auth.signOut();
     setUser(null);
+    // Signing out also clears the on-device chat history (the AI tab
+    // keeps its thread in localStorage, not in the account — see
+    // app/ai/page.tsx), so the next person on this device doesn't see
+    // it. The skin-test result tile is separate and stays.
+    try {
+      window.localStorage.removeItem("glow-sis-ai-thread");
+      window.localStorage.removeItem("glow-sis-ai-recent");
+    } catch {
+      // Ignore storage errors.
+    }
   }
 
   const configured = isSupabaseConfigured();
