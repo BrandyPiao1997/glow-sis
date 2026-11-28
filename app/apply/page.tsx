@@ -278,26 +278,38 @@ export default function Home() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4">
-        {/* Direction B (picked Nov 27, 2026): tight & centered — the pitch
-            is one line, the form follows immediately below, and "How it
-            works" sits under the form. No secondary CTA, no WeChat row
-            (it lives in the footer); the header Apply button still jumps
-            to #apply. */}
-        <section className="py-8 text-center md:py-10">
-          <p className="text-xs font-bold uppercase tracking-widest text-brand">{t.heroEyebrow}</p>
-          <h1 className="mx-auto mt-3 max-w-2xl text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
-            {t.heroTitle}
-          </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-muted">{t.heroPitch}</p>
-        </section>
-
-        <section id="apply" className="scroll-mt-20 pt-2 pb-8">
-          <h2 className="text-center text-2xl font-extrabold tracking-tight">{t.applyTitle}</h2>
-          <p className="mx-auto mt-2 max-w-2xl text-center text-sm leading-relaxed text-muted">{t.applySub}</p>
-          <p className="mt-1 text-center text-xs text-muted">{t.applyNote}</p>
+        {/* Direction A (switched Nov 28, 2026 — B's centered form felt
+            skinny on web): pitch left, form right, using the full
+            width. The pitch is the three benefits as checkmarks; the
+            form's City/State/ZIP row is full-width with a wider State
+            column so "Select state" isn't truncated. "How it works"
+            stays as cards below the form. */}
+        <section className="grid gap-10 py-8 md:grid-cols-[1fr_1.1fr] md:py-12">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-brand">{t.heroEyebrow}</p>
+            <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
+              {t.heroTitle}
+            </h1>
+            <ul className="mt-5 space-y-2.5">
+              {t.heroPitch.split(" · ").map((b) => (
+                <li key={b} className="flex items-start gap-2 text-sm font-semibold leading-relaxed">
+                  <span className="font-extrabold text-brand">✓</span>
+                  {b}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 flex flex-wrap items-center gap-2 text-sm text-muted">
+              <span>{t.heroWechatLabel}</span>
+              <WeChatCopy label={t.copy} copiedLabel={t.copied} />
+            </div>
+          </div>
+          <div id="apply" className="scroll-mt-20">
+            <h2 className="text-2xl font-extrabold tracking-tight">{t.applyTitle}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{t.applySub}</p>
+            <p className="mt-1 text-xs text-muted">{t.applyNote}</p>
 
           {submitted ? (
-            <div id="submitted" className="mx-auto mt-6 max-w-2xl rounded-3xl border-2 border-brand bg-brand-soft p-6">
+            <div id="submitted" className="mt-6 rounded-3xl border-2 border-brand bg-brand-soft p-6">
               <h2 className="text-xl font-extrabold text-brand-dark">{t.successTitle}</h2>
               <p className="mt-2 text-sm leading-relaxed">{t.successBody}</p>
               <p className="mt-3 text-sm">
@@ -322,19 +334,18 @@ export default function Home() {
               <p className="mt-3 text-xs text-muted">{t.trackerNote}</p>
             </div>
           ) : (
-          <form onSubmit={submit} className="mx-auto mt-6 max-w-2xl space-y-6 rounded-3xl border border-line bg-white p-5 md:p-8">
-            <div className="grid gap-5 md:grid-cols-2">
-              <div>
-                <label className={labelCls} htmlFor="business_name">{t.formBusinessName}</label>
-                <input
-                  id="business_name"
-                  className={inputCls}
-                  placeholder={t.formBusinessNamePh}
-                  value={businessName}
-                  onChange={(e) => setBusinessName(e.target.value)}
-                />
-              </div>
-            <div className="grid gap-5 md:grid-cols-[2fr_1fr_1fr]">
+          <form onSubmit={submit} className="mt-6 space-y-6 rounded-3xl border border-line bg-white p-5 md:p-8">
+            <div>
+              <label className={labelCls} htmlFor="business_name">{t.formBusinessName}</label>
+              <input
+                id="business_name"
+                className={inputCls}
+                placeholder={t.formBusinessNamePh}
+                value={businessName}
+                onChange={(e) => setBusinessName(e.target.value)}
+              />
+            </div>
+            <div className="grid gap-3 md:grid-cols-[2.5fr_2fr_1.5fr]">
               <div>
                 <label className={labelCls} htmlFor="city">{t.formCity}</label>
                 <select
@@ -404,7 +415,6 @@ export default function Home() {
                 onChange={(e) => setWebsite(e.target.value)}
               />
               <p className="mt-1 text-xs text-muted">{t.formWebsiteHint}</p>
-            </div>
             </div>
 
             <div>
@@ -505,6 +515,7 @@ export default function Home() {
             </button>
           </form>
           )}
+          </div>
         </section>
 
         <section id="how" className="scroll-mt-20 py-8">
