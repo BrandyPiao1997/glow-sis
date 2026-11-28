@@ -9,6 +9,9 @@ export const LANGS: { code: Lang; label: string }[] = [
 ];
 
 export const WECHAT_ID = "brandy_piao";
+export const CONTACT_EMAIL = "brandypiao2021@gmail.com";
+export const WHATSAPP_DISPLAY = "+1 650-737-2298";
+export const WHATSAPP_LINK = "https://wa.me/16507372298";
 
 const en = {
   brandTag: "For beauty clinics & studios",
@@ -257,7 +260,9 @@ const en = {
   browseServices: "Services",
   browseMoreServices: "+{n} more",
   browseShowLess: "Show less",
-  heroWechatLabel: "Questions? Talk to us on WeChat:",
+  heroContactLabel: "Questions? Talk to us:",
+  contactEmail: "Email",
+  contactWhatsapp: "WhatsApp",
   copied: "Copied",
   copy: "Copy",
   howTitle: "How it works",
@@ -780,7 +785,9 @@ const zh: Dict = {
   browseServices: "服务项目",
   browseMoreServices: "还有 {n} 项",
   browseShowLess: "收起",
-  heroWechatLabel: "有问题？微信联系我们：",
+  heroContactLabel: "有问题？联系我们：",
+  contactEmail: "邮箱",
+  contactWhatsapp: "WhatsApp",
   copied: "已复制",
   copy: "复制",
   howTitle: "入驻流程",
@@ -1259,7 +1266,9 @@ const ko: Dict = {
   browseServices: "서비스",
   browseMoreServices: "{n}개 더 보기",
   browseShowLess: "접기",
-  heroWechatLabel: "궁금한 점이 있으세요? 위챗으로 문의하세요:",
+  heroContactLabel: "궁금한 점이 있으세요? 문의하세요:",
+  contactEmail: "이메일",
+  contactWhatsapp: "WhatsApp",
   copied: "복사됨",
   copy: "복사",
   howTitle: "입점 방법",

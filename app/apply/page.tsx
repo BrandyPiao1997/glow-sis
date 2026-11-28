@@ -1,18 +1,30 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { dicts, LANGS, WECHAT_ID } from "@/lib/i18n";
+import { dicts, type Dict, LANGS, WECHAT_ID, CONTACT_EMAIL, WHATSAPP_DISPLAY, WHATSAPP_LINK } from "@/lib/i18n";
 import type { ContactMethod, Lang, Status } from "@/lib/types";
 import { CONTACT_METHODS, SIMPLE_SERVICES } from "@/lib/types";
 
-function WeChatCopy({ label, copiedLabel }: { label: string; copiedLabel: string }) {
+// A value pill with a Copy button — used for the clinic contact rows
+// (email is also a mailto link, WhatsApp a wa.me link).
+function CopyPill({
+  value,
+  href,
+  label,
+  copiedLabel,
+}: {
+  value: string;
+  href?: string;
+  label: string;
+  copiedLabel: string;
+}) {
   const [copied, setCopied] = useState(false);
   async function copy() {
     try {
-      await navigator.clipboard.writeText(WECHAT_ID);
+      await navigator.clipboard.writeText(value);
     } catch {
       const ta = document.createElement("textarea");
-      ta.value = WECHAT_ID;
+      ta.value = value;
       document.body.appendChild(ta);
       ta.select();
       document.execCommand("copy");
@@ -23,7 +35,13 @@ function WeChatCopy({ label, copiedLabel }: { label: string; copiedLabel: string
   }
   return (
     <span className="inline-flex items-center gap-2 rounded-full bg-white border border-line px-3 py-1.5 text-sm font-medium">
-      <span className="text-brand font-semibold">{WECHAT_ID}</span>
+      {href ? (
+        <a href={href} className="font-semibold text-brand hover:underline">
+          {value}
+        </a>
+      ) : (
+        <span className="font-semibold text-brand">{value}</span>
+      )}
       <button
         type="button"
         onClick={copy}
@@ -32,6 +50,26 @@ function WeChatCopy({ label, copiedLabel }: { label: string; copiedLabel: string
         {copied ? copiedLabel : label}
       </button>
     </span>
+  );
+}
+
+// Email + WeChat + WhatsApp, shared by the pitch and the footer.
+function ContactList({ t }: { t: Dict }) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <span className="w-20 shrink-0 text-sm text-muted">{t.contactEmail}</span>
+        <CopyPill value={CONTACT_EMAIL} href={`mailto:${CONTACT_EMAIL}`} label={t.copy} copiedLabel={t.copied} />
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="w-20 shrink-0 text-sm text-muted">{t.footerWechat}</span>
+        <CopyPill value={WECHAT_ID} label={t.copy} copiedLabel={t.copied} />
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="w-20 shrink-0 text-sm text-muted">{t.contactWhatsapp}</span>
+        <CopyPill value={WHATSAPP_DISPLAY} href={WHATSAPP_LINK} label={t.copy} copiedLabel={t.copied} />
+      </div>
+    </div>
   );
 }
 
@@ -301,9 +339,11 @@ export default function Home() {
                 </li>
               ))}
             </ul>
-            <div className="mt-6 flex flex-wrap items-center gap-2 text-sm text-muted">
-              <span>{t.heroWechatLabel}</span>
-              <WeChatCopy label={t.copy} copiedLabel={t.copied} />
+            <div className="mt-6">
+              <p className="text-sm text-muted">{t.heroContactLabel}</p>
+              <div className="mt-3">
+                <ContactList t={t} />
+              </div>
             </div>
           </div>
           <div id="apply" className="scroll-mt-20">
@@ -557,9 +597,8 @@ export default function Home() {
             <p className="mt-1">{t.footerTag}</p>
             <p className="mt-2 max-w-xl text-xs leading-relaxed">{t.footerNote}</p>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-ink">{t.footerWechat}:</span>
-            <WeChatCopy label={t.copy} copiedLabel={t.copied} />
+          <div className="shrink-0">
+            <ContactList t={t} />
           </div>
         </div>
       </footer>
