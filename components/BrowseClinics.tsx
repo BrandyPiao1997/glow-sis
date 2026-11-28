@@ -802,8 +802,12 @@ export default function BrowseClinics({ t, home = false }: { t: Dict; home?: boo
               </button>
             ))}
           </div>
+          {/* Treatment pills wrap to extra rows instead of scrolling
+              sideways: the union across several services is too long
+              to hide behind a scroll, and the /browse variant already
+              wraps them the same way. */}
           {services.length > 0 && availableSubs.length > 0 && (
-            <div className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="mt-2 flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => setSubs([])}
