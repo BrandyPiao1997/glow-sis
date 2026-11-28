@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { LANGS, WECHAT_ID } from "@/lib/i18n";
 import type { Dict } from "@/lib/i18n";
 import type { Lang } from "@/lib/types";
@@ -134,12 +134,21 @@ export function SiteFooter({ t }: { t: Dict }) {
   );
 }
 
-export function useSavedLang(): {
+type LangState = {
   lang: Lang;
   chooseLang: (next: Lang) => void;
-} {
-  // Shared by every page so the language choice and default (Chinese)
-  // stay consistent, using the same localStorage key.
+};
+
+const LangContext = createContext<LangState | null>(null);
+
+// The one shared language state for the whole app. The header, every
+// page, and the bottom TabBar all read this same value, so toggling the
+// language anywhere updates everywhere at once. Before this, every
+// component ran its own useSavedLang() with its own useState("zh") —
+// the TabBar mounts once in the root layout and never remounts, so it
+// kept showing Chinese after the header was switched to English, until
+// a page reload forced it to re-read localStorage.
+export function LangProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLang] = useState<Lang>("zh");
   useEffect(() => {
     const saved = window.localStorage.getItem("glow-nyc-lang");
@@ -149,7 +158,17 @@ export function useSavedLang(): {
     setLang(next);
     window.localStorage.setItem("glow-nyc-lang", next);
   }
-  return { lang, chooseLang };
+  return (
+    <LangContext.Provider value={{ lang, chooseLang }}>
+      {children}
+    </LangContext.Provider>
+  );
+}
+
+export function useSavedLang(): LangState {
+  const ctx = useContext(LangContext);
+  if (!ctx) throw new Error("useSavedLang must be used inside <LangProvider>");
+  return ctx;
 }
 
 export { WECHAT_ID };
