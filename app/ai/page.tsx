@@ -266,8 +266,12 @@ export default function AiPage() {
   // sent with each chat request so answers prefer nearby clinics.
   const [metro, setMetro] = useState("");
   const [locating, setLocating] = useState(false);
-  const [view, setView] = useState<"home" | "thread">("home");
   const [messages, setMessages] = useState<Msg[]>([]);
+  // Single screen (Option A, Nov 28, 2026): the chat never leaves the
+  // landing — "chatting" is just whether the thread has a real user
+  // message yet. The heading shrinks and the messages appear in the
+  // same pink gradient instead of switching to a separate thread frame.
+  const chatting = messages.some((m) => m.role === "user");
   // The last real conversation, kept aside for the landing's Recent
   // Chat card — it resumes only when tapped, never on entry.
   const [recentThread, setRecentThread] = useState<SavedThread | null>(null);
@@ -318,7 +322,6 @@ export default function AiPage() {
       // Storage unavailable — search nationwide, start fresh.
     }
     setMessages(greetingMessages());
-    setView("home");
   }
 
   // A fresh thread is just the greeting (the suggestion pills show
@@ -345,12 +348,6 @@ export default function AiPage() {
     } catch {
       // Ignore storage errors; the in-state copy still works.
     }
-  }
-
-  // Back to the landing: the thread on screen becomes the Recent Chat.
-  function goHome() {
-    archiveCurrent();
-    setView("home");
   }
 
   // Persist the thread on-device; on the next visit it is offered back
@@ -388,7 +385,7 @@ export default function AiPage() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, view]);
+  }, [messages]);
 
   // push(role, text, i18nKey?, actionHref?, actionLabelKey?, extra?) —
   // one helper for every message append, so call sites stay short.
@@ -419,11 +416,10 @@ export default function AiPage() {
   }
 
   function openThread() {
-    // Resume the kept-aside conversation; the landing stays fresh.
+    // Resume the kept-aside conversation in the same screen.
     if (recentThread) {
       setMessages(recentThread.messages);
     }
-    setView("thread");
   }
 
   function newChat() {
@@ -435,10 +431,9 @@ export default function AiPage() {
     } catch {
       // Ignore.
     }
-    // Fresh thread, still in the chat — the landing (with Recent Chats)
-    // is one tap back.
+    // Fresh thread on the same screen — the archived chat stays one
+    // tap away as the Recent Chat card.
     setMessages(greetingMessages());
-    setView("thread");
   }
 
   // "Locate me": ask the browser for the user's position once, then pick
@@ -475,13 +470,6 @@ export default function AiPage() {
     const raw = (text ?? draft).trim();
     if (!raw || thinking) return;
     setDraft("");
-    // Sending from the landing always starts a new conversation: the
-    // thread on screen (if any) is archived as the Recent Chat first.
-    if (view === "home") {
-      archiveCurrent();
-      setMessages(greetingMessages());
-    }
-    setView("thread");
     push("user", raw);
     const fallback = scriptedReply(raw, t);
     const history = messages.slice(-6).map((m) => ({
@@ -529,8 +517,7 @@ export default function AiPage() {
     ? { title: recentThread.title, updatedAt: recentThread.updatedAt }
     : null;
 
-  const showPills = view === "thread" && messages.length <= 1;
-  const suggestions = [t.aiSuggPores, t.aiSuggSensitive, t.aiSuggLines, t.aiSuggPigment];
+  const suggestions = [t.aiSuggBotox, t.aiSuggPico, t.aiSuggLaserCost, t.aiSuggMicroneedling];
 
   function renderMessage(m: Msg) {
     const displayText =
@@ -633,19 +620,35 @@ export default function AiPage() {
     <div className="flex-1">
       <SiteHeader t={t} lang={lang} chooseLang={chooseLang} active="ai" />
       <main className="mx-auto max-w-2xl px-4 pb-12">
-        {view === "home" ? (
-          <section className="flex min-h-[72dvh] flex-col bg-gradient-to-b from-white via-[#fff1f5] to-[#fde8f0] pt-8 md:pt-10">
+        {/* Single screen (Option A): one gradient section for the
+            landing and the conversation — the heading shrinks once
+            chatting and the messages appear below it instead of
+            switching to a separate thread frame. */}
+        <section className="flex min-h-[72dvh] flex-col bg-gradient-to-b from-white via-[#fff1f5] to-[#fde8f0] pt-8 md:pt-10">
+          {chatting ? (
+            <div className="flex items-center justify-between gap-3">
+              <h1 className="text-xl font-extrabold leading-tight tracking-tight">{t.aiChatTitle}</h1>
+              <button
+                type="button"
+                onClick={newChat}
+                className="shrink-0 text-xs font-bold text-brand hover:text-brand-dark"
+              >
+                + {t.aiNewChat}
+              </button>
+            </div>
+          ) : (
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
               {t.aiChatTitle}
             </h1>
-            <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted">{t.aiChatSub}</p>
-            {metro && (
-              <p className="mt-2 text-sm font-semibold text-brand">
-                {t.aiSearchNear.replace("{metro}", metro)}
-              </p>
-            )}
+          )}
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted">{t.aiChatSub}</p>
+          {!chatting && metro && (
+            <p className="mt-2 text-sm font-semibold text-brand">
+              {t.aiSearchNear.replace("{metro}", metro)}
+            </p>
+          )}
 
-            {recent && (
+            {!chatting && recent && (
               <button
                 type="button"
                 onClick={openThread}
@@ -667,7 +670,7 @@ export default function AiPage() {
               </button>
             )}
 
-            {report ? (
+            {!chatting && report ? (
               <button
                 type="button"
                 onClick={openThread}
@@ -696,39 +699,7 @@ export default function AiPage() {
               </button>
             ) : null}
 
-            <div className="mt-auto pt-8">
-              <Composer
-                draft={draft}
-                setDraft={setDraft}
-                onSend={() => void send()}
-                onLocate={locateMe}
-                locating={locating}
-                t={t}
-              />
-            </div>
-          </section>
-        ) : (
-          <section className="pt-4">
-            <div className="flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={goHome}
-                aria-label="Back"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-lg font-bold hover:border-brand"
-              >
-                ←
-              </button>
-              <h1 className="text-lg font-extrabold">Glow AI</h1>
-              <button
-                type="button"
-                onClick={newChat}
-                className="rounded-full border border-line bg-white px-4 py-2 text-xs font-bold hover:border-brand"
-              >
-                + {t.aiNewChat}
-              </button>
-            </div>
-
-            {report ? (
+            {chatting && report ? (
               <div className="mt-4 flex items-center gap-4 rounded-3xl border border-line bg-white p-4">
                 <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-[3px] border-[#7dd3c8] text-lg font-extrabold">
                   {report.overall}
@@ -755,35 +726,37 @@ export default function AiPage() {
               </div>
             ) : null}
 
-            <div className="mt-5 flex flex-col gap-3">
-              {messages.map(renderMessage)}
-              {showPills && (
-                <div className="flex flex-col items-start gap-2">
+            {chatting && (
+              <div className="mt-5 flex flex-col gap-3">
+                {messages.map(renderMessage)}
+                {thinking && (
+                  <div className="flex flex-col items-start gap-2">
+                    <div className="max-w-[85%] rounded-3xl rounded-bl-md border border-line bg-white px-4 py-3 text-sm leading-relaxed">
+                      <span className="animate-pulse">···</span>
+                    </div>
+                  </div>
+                )}
+                <div ref={bottomRef} />
+              </div>
+            )}
+
+            {chatting && <p className="mt-6 text-xs leading-relaxed text-muted">{t.aiDisclaimer}</p>}
+
+            <div className="sticky bottom-16 z-30 mt-auto pt-8 md:bottom-0">
+              {!chatting && (
+                <div className="mb-3 flex flex-wrap gap-2">
                   {suggestions.map((s) => (
                     <button
                       key={s}
                       type="button"
                       onClick={() => void send(s)}
-                      className="rounded-full border border-line bg-white px-4 py-2.5 text-sm font-medium hover:border-brand"
+                      className="rounded-full border border-line bg-white px-4 py-2 text-sm font-medium hover:border-brand"
                     >
                       {s}
                     </button>
                   ))}
                 </div>
               )}
-              {thinking && (
-                <div className="flex flex-col items-start gap-2">
-                  <div className="max-w-[85%] rounded-3xl rounded-bl-md border border-line bg-white px-4 py-3 text-sm leading-relaxed">
-                    <span className="animate-pulse">···</span>
-                  </div>
-                </div>
-              )}
-              <div ref={bottomRef} />
-            </div>
-
-            <p className="mt-6 text-xs leading-relaxed text-muted">{t.aiDisclaimer}</p>
-
-            <div className="sticky bottom-16 z-30 mt-4 md:bottom-0">
               <Composer
                 draft={draft}
                 setDraft={setDraft}
@@ -793,9 +766,8 @@ export default function AiPage() {
                 t={t}
               />
             </div>
-            <div className="h-16" />
+            {chatting && <div className="h-16" />}
           </section>
-        )}
       </main>
     </div>
   );
