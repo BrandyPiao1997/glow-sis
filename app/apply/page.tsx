@@ -243,7 +243,7 @@ export default function Home() {
   return (
     <div className="flex-1">
       <header className="sticky top-0 z-10 border-b border-line bg-cream/90 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
           <a href="/" aria-label="GlowSis">
             <Logo />
           </a>
@@ -277,13 +277,16 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4">
+      <main className="mx-auto max-w-7xl px-4">
         {/* Direction A (switched Nov 28, 2026 — B's centered form felt
             skinny on web): pitch left, form right, using the full
             width. The pitch is the three benefits as checkmarks; the
             form's City/State/ZIP row is full-width with a wider State
             column so "Select state" isn't truncated. "How it works"
-            stays as cards below the form. */}
+            stays as cards below the form. The page container is
+            max-w-7xl (not the site's usual max-w-5xl) so the split
+            actually uses the desktop width instead of sitting in a
+            narrow centered column. */}
         <section className="grid gap-10 py-8 md:grid-cols-[1fr_1.1fr] md:py-12">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-brand">{t.heroEyebrow}</p>
@@ -548,7 +551,7 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-line bg-white">
-        <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-8 text-sm text-muted md:flex-row md:items-center md:justify-between">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-8 text-sm text-muted md:flex-row md:items-center md:justify-between">
           <div>
             <Logo className="text-base" />
             <p className="mt-1">{t.footerTag}</p>
