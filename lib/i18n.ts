@@ -447,6 +447,10 @@ const en = {
   aiFollowChoose: "How do I choose a clinic?",
   aiFollowPrice: "What affects the price?",
   aiBookConsult: "Book a consultation",
+  aiShowClinics: "Show me clinics",
+  aiShowClinicsFor: "Show me clinics for {treatment}",
+  aiAskRecs: "Show me recommendations",
+  aiAskRecsFor: "Show me clinics for {treatment}",
   concernNames: {
     wrinkles: "Wrinkles",
     acne: "Acne",
@@ -956,6 +960,10 @@ const zh: Dict = {
   aiFollowChoose: "怎么选诊所？",
   aiFollowPrice: "价格受什么影响？",
   aiBookConsult: "预约咨询",
+  aiShowClinics: "看看诊所",
+  aiShowClinicsFor: "看看{treatment}的诊所",
+  aiAskRecs: "给我推荐一下",
+  aiAskRecsFor: "帮我找{treatment}的诊所",
   concernNames: {
     wrinkles: "皱纹",
     acne: "痘痘",
@@ -1440,6 +1448,10 @@ const ko: Dict = {
   aiFollowChoose: "클리닉은 어떻게 고르나요?",
   aiFollowPrice: "가격은 무엇에 따라 달라지나요?",
   aiBookConsult: "상담 예약하기",
+  aiShowClinics: "클리닉 보기",
+  aiShowClinicsFor: "{treatment} 클리닉 보기",
+  aiAskRecs: "추천해줘",
+  aiAskRecsFor: "{treatment} 클리닉 추천해줘",
   concernNames: {
     wrinkles: "주름",
     acne: "여드름",

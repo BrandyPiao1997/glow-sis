@@ -51,6 +51,13 @@ type Msg = {
   cards?: Card[];
   // Treatment label the follow-up chips refer to, e.g. "Microneedling".
   treatmentLabel?: string;
+  // The route offered clinic recommendations for this answer
+  // (suggestRecs) and, when it could name one, the treatment
+  // (recTreatment, English label). The client renders a "Show me
+  // clinics" chip; recsDismissed hides it once tapped.
+  suggestRecs?: boolean;
+  recTreatment?: string | null;
+  recsDismissed?: boolean;
 };
 
 // Scripted replies for free-text chat. Keyword matching only — no LLM,
@@ -395,7 +402,13 @@ export default function AiPage() {
     i18nKey?: string,
     actionHref?: string,
     actionLabelKey?: string,
-    extra?: { cards?: Card[]; treatmentLabel?: string; actionService?: string },
+    extra?: {
+      cards?: Card[];
+      treatmentLabel?: string;
+      actionService?: string;
+      suggestRecs?: boolean;
+      recTreatment?: string | null;
+    },
   ) {
     setMessages((m) => {
       const id = m.reduce((max, x) => Math.max(max, x.id), -1) + 1;
@@ -434,6 +447,12 @@ export default function AiPage() {
     // Fresh thread on the same screen — the archived chat stays one
     // tap away as the Recent Chat card.
     setMessages(greetingMessages());
+  }
+
+  // Hide the "Show me clinics" prompt chip on one message once the
+  // user taps it (the rec request it sends gets the cards instead).
+  function dismissRecsChip(id: number) {
+    setMessages((ms) => ms.map((x) => (x.id === id ? { ...x, recsDismissed: true } : x)));
   }
 
   // "Locate me": ask the browser for the user's position once, then pick
@@ -487,7 +506,12 @@ export default function AiPage() {
         body: JSON.stringify({ message: raw, lang, history, report, metro: metro || undefined }),
       });
       if (!res.ok) throw new Error(`ai-chat ${res.status}`);
-      const data = (await res.json()) as { text?: unknown; cards?: Card[] };
+      const data = (await res.json()) as {
+        text?: unknown;
+        cards?: Card[];
+        suggestRecs?: unknown;
+        recTreatment?: unknown;
+      };
       if (typeof data.text !== "string" || !data.text.trim()) {
         throw new Error("ai-chat empty");
       }
@@ -500,6 +524,8 @@ export default function AiPage() {
         // misses), else the treatment named in the question.
         actionService:
           cards.length > 0 ? classifyService(cards[0].treatment) : fallback.actionService,
+        suggestRecs: data.suggestRecs === true,
+        recTreatment: typeof data.recTreatment === "string" ? data.recTreatment : null,
       });
     } catch {
       push("assistant", fallback.text, undefined, fallback.actionHref, fallback.actionLabelKey, {
@@ -543,6 +569,26 @@ export default function AiPage() {
       m.actionHref && m.actionService
         ? `${m.actionHref}?service=${encodeURIComponent(m.actionService)}`
         : m.actionHref;
+    // "Show me clinics" prompt chip: only on a grounded answer with
+    // no cards. The label names the treatment (translated, like the
+    // follow-ups); the message it sends is a rec request in the
+    // current language, so the route attaches the cards.
+    const recLabel = m.recTreatment
+      ? ((t.subTreatmentNames as Record<string, string>)[m.recTreatment] ??
+        (t.serviceNames as Record<string, string>)[m.recTreatment] ??
+        m.recTreatment)
+      : null;
+    const recChipLabel = recLabel
+      ? t.aiShowClinicsFor.replaceAll("{treatment}", recLabel)
+      : t.aiShowClinics;
+    const recMessage = recLabel
+      ? t.aiAskRecsFor.replaceAll("{treatment}", recLabel)
+      : t.aiAskRecs;
+    const showRecChip =
+      m.role === "assistant" &&
+      m.suggestRecs === true &&
+      !m.recsDismissed &&
+      !(m.cards && m.cards.length > 0);
     return (
       <div
         key={m.id}
@@ -564,6 +610,18 @@ export default function AiPage() {
           >
             {actionLabel}
           </a>
+        )}
+        {showRecChip && (
+          <button
+            type="button"
+            onClick={() => {
+              dismissRecsChip(m.id);
+              void send(recMessage);
+            }}
+            className="rounded-full border border-line bg-white px-3.5 py-2 text-xs font-semibold text-ink hover:border-brand"
+          >
+            {recChipLabel}
+          </button>
         )}
         {m.role === "assistant" && m.cards && m.cards.length > 0 && (
           <div className="flex w-full max-w-[92%] flex-col gap-2">

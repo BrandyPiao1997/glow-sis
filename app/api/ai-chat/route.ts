@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
-import { buildSystemPrompt, findTreatmentCards, findTreatmentFacts } from "@/lib/ai-chat";
-import { chunksToFacts, searchVectors } from "@/lib/vector-search";
+import {
+  buildSystemPrompt,
+  chunksToCards,
+  findTreatmentCards,
+  findTreatmentFacts,
+  hasRecIntent,
+  type TreatmentCard,
+} from "@/lib/ai-chat";
+import { chunksToFacts, searchVectors, type ScoredChunk } from "@/lib/vector-search";
 
 // POST /api/ai-chat — multi-provider chat for the AI tab.
 // Chain: Groq first, then Gemini, then the client's scripted keyword
@@ -17,6 +24,14 @@ import { chunksToFacts, searchVectors } from "@/lib/vector-search";
 // or GEMINI_API_KEY is missing, the chat proceeds with no facts, as
 // before — the model then answers from general knowledge and is told
 // not to invent prices.
+//
+// Listing cards are gated on recommendation intent (hasRecIntent):
+// they are only attached when the user asks for recommendations. Info
+// questions (what is it, how much is it) get prose prices plus
+// `suggestRecs: true` and `recTreatment`, and the client offers a
+// "Show me clinics" chip instead — tapping it sends a rec request.
+// When rec intent is true but no keyword matches (a paraphrase), the
+// cards are built from the semantic hits instead.
 //
 // Groq (openai/gpt-oss-120b) goes first because it is fast (answers in
 // seconds) and its free plan is generous: 1,000 requests and 200,000
@@ -129,10 +144,14 @@ export async function POST(req: Request) {
     : [];
 
   let facts = findTreatmentFacts(message);
-  // Structured cards for the chat UI — same grounding as the facts above,
-  // cheapest first. The client renders them as treatment cards under the
-  // answer; when no keyword matched there are no cards to show.
-  const { cards } = findTreatmentCards(message);
+  // Cards only when the user asked for recommendations. For a bare
+  // affirmative ("yes" after the client offered recs) the treatment
+  // comes from the last user turn in history, via hasRecIntent.
+  const rec = hasRecIntent(message, turns);
+  let cards: TreatmentCard[] = [];
+  if (rec.rec) {
+    cards = findTreatmentCards(rec.treatment ?? message).cards;
+  }
   // One shared deadline for all attempts so the function stays inside
   // maxDuration. Every failure falls through to the next provider instead
   // of failing the chat.
@@ -142,6 +161,8 @@ export async function POST(req: Request) {
   // Semantic fallback: keyword facts missed, so embed the message and
   // search the clinic index. A metro in the request prefers in-metro
   // chunks; with no in-metro match it falls back to nationwide.
+  let semanticHits: ScoredChunk[] = [];
+  let semanticUsed = false;
   if (facts.facts.length === 0 && geminiKey && remaining() > 17000) {
     const queryVec = await embedQuery(
       message,
@@ -153,9 +174,24 @@ export async function POST(req: Request) {
       const hits = searchVectors(queryVec, { metro: metroStr, topK: 5, minScore: 0.3 });
       if (hits.length > 0) {
         facts = chunksToFacts(hits);
+        semanticHits = hits;
+        semanticUsed = true;
       }
     }
   }
+  // Paraphrase rec request: no keyword cards, so build them from the
+  // semantic hits (the same chunks that grounded the answer).
+  if (rec.rec && cards.length === 0 && semanticHits.length > 0) {
+    cards = chunksToCards(semanticHits);
+  }
+
+  // Offer recs (client chip) when the reply is grounded in a treatment
+  // but the user didn't ask for recommendations. Semantic facts can't
+  // name one treatment, so recTreatment is null for those.
+  const grounded = facts.label !== null;
+  const suggestRecs = !rec.rec && grounded;
+  const recTreatment = suggestRecs && !semanticUsed ? facts.label : null;
+  const recExtra = suggestRecs ? { suggestRecs: true, recTreatment } : {};
 
   const systemPrompt = buildSystemPrompt(
     language,
@@ -197,7 +233,7 @@ export async function POST(req: Request) {
         };
         const text = data.choices?.[0]?.message?.content?.trim();
         if (text) {
-          return NextResponse.json({ text: text.slice(0, 1200), cards });
+          return NextResponse.json({ text: text.slice(0, 1200), cards, ...recExtra });
         }
       } else {
         console.error("POST /api/ai-chat Groq error:", res.status);
@@ -264,7 +300,7 @@ export async function POST(req: Request) {
       if (!parts) {
         continue;
       }
-      return NextResponse.json({ text: parts.slice(0, 1200), cards });
+      return NextResponse.json({ text: parts.slice(0, 1200), cards, ...recExtra });
     }
   }
 
